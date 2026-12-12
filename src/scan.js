@@ -72,7 +72,7 @@ async function discover(db) {
       let fresh = 0;
       for (const v of list) {
         if (!db.vendors[v.id]) { db.vendors[v.id] = { ...v, d: slug }; fresh++; }
-        else { db.vendors[v.id].s = v.s; }
+        else { db.vendors[v.id].s = v.s; if (v.l) db.vendors[v.id].l = v.l; }
       }
       zeroNew = fresh ? 0 : zeroNew + 1;
       if (zeroNew >= 2) break;

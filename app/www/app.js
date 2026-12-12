@@ -49,7 +49,8 @@ function renderAlerts() {
   const maxp = parseFloat(val('maxp')), mins = parseFloat(val('mins')), type = val('type');
   const rows = alerts.map((a) => {
     const b = a.branches.map((x) => ({ ...x, km: me && x.l ? km([me.lat, me.lng], x.l) : null })).sort((x, y) => (x.km ?? 1e9) - (y.km ?? 1e9));
-    const inR = R && me ? b.filter((x) => x.km !== null && x.km <= R) : b;
+    // a branch with unknown coordinates is kept (we can't prove it is outside the radius) and sorted last
+    const inR = R && me ? b.filter((x) => x.km === null || x.km <= R) : b;
     return inR.length ? { ...a, branches: inR, minKm: inR[0].km } : null;
   }).filter(Boolean).filter((a) => {
     const mk = marks[a.key];

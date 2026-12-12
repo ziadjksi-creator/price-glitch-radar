@@ -63,7 +63,7 @@ R.start = async (o = {}) => {
             const list = (props?.vendorList?.data || []).filter((v) => v.id && !v.isDarkstore && (v.vertical || 'restaurants') === 'restaurants');
             if (!list.length) break;
             let fresh = 0;
-            for (const v of list) { if (!db.vendors[v.id]) { db.vendors[v.id] = { id: v.id, c: v.chainId ?? null, n: v.chainName || '', s: v.status || '', d: slug, l: v.location ? [v.location.latitude, v.location.longitude] : null }; fresh++; } else db.vendors[v.id].s = v.status || ''; }
+            for (const v of list) { if (!db.vendors[v.id]) { db.vendors[v.id] = { id: v.id, c: v.chainId ?? null, n: v.chainName || '', s: v.status || '', d: slug, l: v.location ? [v.location.latitude, v.location.longitude] : null }; fresh++; } else { db.vendors[v.id].s = v.status || ''; if (v.location) db.vendors[v.id].l = [v.location.latitude, v.location.longitude]; } }
             zero = fresh ? 0 : zero + 1; if (zero >= 2) break;
             R.p.vendors = Object.keys(db.vendors).length;
             await sleep(cfg.delayMs);
