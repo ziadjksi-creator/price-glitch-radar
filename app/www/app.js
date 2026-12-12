@@ -67,9 +67,13 @@ async function scan() {
   try {
     const r = await scanner.run({ districts: $('district').value.trim() || 'الياسمين' });
     alerts = r.alerts; meta = r.meta; await notifyNew(alerts);
-  } catch {} finally { running = false; $('go').style.display = ''; $('stop').style.display = 'none'; try { await wake?.release(); } catch {}; await load(); schedule(); }
+  } catch {} finally { running = false; $('go').style.display = ''; $('stop').style.display = 'none'; try { await wake?.release(); } catch {}; await load(); schedule();
+try { await cap.Geolocation?.requestPermissions(); await cap.LocalNotifications?.requestPermissions(); } catch {}
+if (!me) locate(); }
 }
 function schedule() { clearTimeout(timer); const m = Number($('every').value); localStorage.setItem('every', m); if (m && !running) timer = setTimeout(scan, m * 60e3); }
 async function load() { alerts = (await idb.get('alerts')) || []; meta = await idb.get('meta'); render(); }
 $('go').onclick = scan; $('stop').onclick = () => scanner.stop(); $('every').onchange = schedule; $('every').value = localStorage.getItem('every') || '0';
 await load(); schedule();
+try { await cap.Geolocation?.requestPermissions(); await cap.LocalNotifications?.requestPermissions(); } catch {}
+if (!me) locate();
