@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رادار الأسعار</title>
+<script src="version.js"></script>
+<style>
+  :root{--bg:#0f1318;--card:#182029;--line:#263241;--tx:#e8eef5;--mut:#8fa1b3;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--acc:#38bdf8}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;line-height:1.5;padding-top:env(safe-area-inset-top)}
+  header{padding:14px 14px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+  h1{margin:0;font-size:18px;display:flex;justify-content:space-between;align-items:center} .ver{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+  .meta{color:var(--mut);font-size:12px;margin-top:4px}
+  .bar{height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden;display:none} .bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+  .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  select,input[type=search],input[type=text],button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px}
+  button.p{background:var(--acc);color:#001;border:0;font-weight:700} button.s{background:var(--bad);color:#fff;border:0}
+  label{font-size:12px;color:var(--mut);display:flex;gap:5px;align-items:center}
+  main{padding:12px 14px 80px} .empty{color:var(--mut);text-align:center;padding:40px 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px} .card.res{opacity:.5}
+  .top{display:flex;justify-content:space-between;gap:8px} .chain{font-weight:700} .item{color:var(--mut);font-size:13px}
+  .new{font-size:22px;font-weight:800;color:var(--ok)} .old{color:var(--mut);text-decoration:line-through;font-size:13px;margin-inline-start:5px}
+  .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px} .b{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+  .b.pct{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700} .b.n{background:var(--warn);border-color:var(--warn);color:#000;font-weight:700}
+  .br{display:flex;justify-content:space-between;font-size:12px;background:#10161d;border-radius:8px;padding:5px 9px;margin-top:5px} .br a{color:var(--acc);text-decoration:none}
+  .OPEN{color:var(--ok)} .CLOSE,.CLOSED{color:var(--bad)} .BUSY{color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>🔎 رادار الأسعار</span><span class="ver" id="ver"></span></h1>
+  <div class="meta" id="meta">لسه مفيش فحص.</div>
+  <div class="bar" id="bar"><i id="bari"></i></div>
+  <div class="row">
+    <button class="p" id="go">ابدأ الفحص</button><button class="s" id="stop" style="display:none">إيقاف</button>
+    <button id="geo">📍 موقعي</button>
+    <input type="text" id="district" value="الياسمين" size="9" title="الحي">
+    <select id="every" title="فحص تلقائي والتطبيق مفتوح"><option value="0">يدوي</option><option value="10">كل ١٠ د</option><option value="20">كل ٢٠ د</option><option value="30">كل ٣٠ د</option></select>
+  </div>
+  <div class="row">
+    <input type="search" id="q" placeholder="بحث">
+    <select id="band"><option value="0.5-1">كل الخصومات</option><option value="0.9-1" selected>١٠٠٪ ← ٩٠٪</option><option value="0.8-0.9">٩٠٪ ← ٨٠٪</option><option value="0.7-0.8">٨٠٪ ← ٧٠٪</option><option value="0.5-0.7">٧٠٪ ← ٥٠٪</option></select>
+    <select id="radius"><option value="3">٣ كم</option><option value="5">٥ كم</option><option value="8" selected>٨ كم</option><option value="15">١٥ كم</option><option value="0">بدون نطاق</option></select>
+    <select id="sort"><option value="sev">الأعلى خصمًا</option><option value="near">الأقرب</option><option value="new">الأحدث</option><option value="price">الأرخص</option></select>
+    <label><input type="checkbox" id="open"> المفتوح</label><label><input type="checkbox" id="resv"> اللي اتصلح</label>
+  </div>
+</header>
+<main id="list"></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

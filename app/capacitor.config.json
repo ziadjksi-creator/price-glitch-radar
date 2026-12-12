@@ -1,0 +1,9 @@
+{
+  "appId": "app.pricegitch.radar",
+  "appName": "رادار الأسعار",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

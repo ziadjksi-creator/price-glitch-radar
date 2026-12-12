@@ -42,9 +42,24 @@ export function startMock(port = 0) {
       it.price = u.searchParams.get('price');
       return send(200, 'ok');
     }
+    if (parts[0] === '_next' && parts[1] === 'data') { // /_next/data/BUILD/sa-ar/restaurants/regions/CITY/DISTRICT[/x-ID].json
+      const jsend = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      const segs = parts.slice(3).map((x) => x.replace(/\.json$/, ''));
+      const district = segs[4];
+      const m = /^x-(\d+)$/.exec(segs[5] || '');
+      if (!m) {
+        const pageNo = Number(u.searchParams.get('page') || 1);
+        const all = Object.values(vendors).filter((v) => v.district === district);
+        const data = all.slice((pageNo - 1) * 10, pageNo * 10).map((v) => ({ id: v.id, chainId: v.chain_id, chainName: v.chain_name, status: v.status, vertical: 'restaurants', isDarkstore: false, location: { latitude: 24.8 + v.id / 1e5, longitude: 46.6 } }));
+        return jsend(200, { pageProps: { vendorList: { data, pagination: { currentPage: pageNo, pageCount: Math.ceil(all.length / 10) } } } });
+      }
+      const v = vendors[m[1]];
+      if (!v) return jsend(404, {});
+      return jsend(200, { pageProps: { vendor: { id: v.id, chain_id: v.chain_id, chain_name: v.chain_name, status: v.status }, vendorMenu: [{ id: 1, name: 'قائمة', items: v.items }] } });
+    }
     if (parts[0] !== 'sa-ar' || parts[2] !== 'regions') return send(404, 'nf');
     if (parts.length === 4) {
-      return send(200, `<html><body>${DISTRICTS.map((d) => `<a href="/sa-ar/restaurants/regions/${CITY}/${d}">${d}</a>`).join('')}</body></html>`);
+      return send(200, `<html><body><script id="__NEXT_DATA__" type="application/json">{"buildId":"TESTBUILD","props":{"pageProps":{}}}</script>${DISTRICTS.map((d) => `<a href="/sa-ar/restaurants/regions/${CITY}/${d}">${d}</a>`).join('')}</body></html>`);
     }
     const district = parts[4];
     if (parts.length === 5) {
