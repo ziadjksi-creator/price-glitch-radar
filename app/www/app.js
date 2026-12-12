@@ -113,7 +113,9 @@ $('vq').oninput = $('vsort').onchange = renderVend;
 
 const renderAll = () => { renderAlerts(); renderHist(); renderVend(); geoUi(); renderMeta(); };
 function renderMeta() {
-  if (running || !meta) return;
+  if (running) return;
+  if (lastErr) { $('meta').textContent = lastErr; return; }
+  if (!meta) return;
   $('meta').textContent = `آخر فحص ${ago(new Date(meta.lastRun).getTime())} · ${num(meta.vendorsInState)} مطعم · ${num(meta.itemsTotal)} صنف · ${num(meta.alertsActive)} تنبيه نشط${meta.blocked ? ' · ⚠️ هنقرستيشن رفض الطلبات (توقف)' : ''}${meta.hadPrevious ? '' : ' · أول فحص: المقارنة بين الفروع بس'}`;
 }
 
@@ -124,9 +126,10 @@ const scanner = createScanner({ base: BASE, store: idb, onProgress: (p) => {
   $('bari').style.width = p.total ? Math.round(100 * p.scanned / p.total) + '%' : '5%';
   if (p.phase === 'discovery') $('meta').textContent = `بدوّر على المطاعم… ${num(p.vendors)}`;
   else if (p.phase === 'menus') $('meta').textContent = `بقرا المنيوهات… ${num(p.scanned)}/${num(p.total)} (${p.total ? Math.round(100 * p.scanned / p.total) : 0}٪)`;
-  else if (p.phase === 'error') $('meta').textContent = (p.blocked ? '⚠️ هنقرستيشن رفض الطلبات: ' : 'خطأ: ') + (p.error || '');
+  else if (p.phase === 'error') { lastErr = (p.blocked ? '⚠️ هنقرستيشن رفض الطلبات (' : 'خطأ (') + (p.error || '') + ') — الفحص التلقائي اتوقف. استخدم «من الموقع».'; $('meta').textContent = lastErr; }
+  else if (p.phase === 'done') lastErr = '';
 } });
-let running = false, timer = null, wake = null;
+let running = false, timer = null, wake = null, lastErr = '';
 async function notifyNew(list) {
   if (!val('n_on') || !cap.LocalNotifications) return;
   const min = Number(val('n_min')) / 100, R = radiusKm();
@@ -143,7 +146,8 @@ async function scan() {
     await notifyNew(r.alerts);
   } catch {} finally { running = false; $('go').style.display = ''; $('stop').style.display = 'none'; try { await wake?.release(); } catch {} ; await load(); schedule(); }
 }
-function schedule() { clearTimeout(timer); const m = Number(val('s_every')); if (m && !running) timer = setTimeout(scan, m * 60e3); }
+function schedule() { clearTimeout(timer); if (lastErr || meta?.blocked) return; // never keep retrying against a block
+  const m = Number(val('s_every')); if (m && !running) timer = setTimeout(scan, m * 60e3); }
 async function load() {
   alerts = (await idb.get('alerts')) || []; meta = await idb.get('meta'); state = (await idb.get('state')) || { vendors: {} };
   hist = (await idb.get('history')) || {}; runs = (await idb.get('runs')) || []; marks = (await idb.get('marks')) || {};
