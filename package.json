@@ -1,0 +1,13 @@
+{
+  "name": "price-glitch-radar",
+  "version": "1.0.0",
+  "description": "Detects suspicious price drops / pricing mistakes on HungerStation menus (Riyadh) and publishes them as a self-updating web page.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "scan": "node src/scan.js",
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e.js"
+  }
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رادار أخطاء الأسعار — هنقرستيشن</title>
+<style>
+  :root{--bg:#0f1318;--card:#182029;--line:#263241;--tx:#e8eef5;--mut:#8fa1b3;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--acc:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5}
+  header{padding:18px 16px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+  h1{margin:0;font-size:20px}
+  .meta{color:var(--mut);font-size:13px;margin-top:4px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-inline-end:6px}
+  .dot.stale{background:var(--warn)}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .filters input[type=search],.filters select{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
+  .filters label{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+  main{padding:14px 16px 60px;max-width:900px;margin:auto}
+  .empty{color:var(--mut);text-align:center;padding:50px 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card.resolved{opacity:.5}
+  .row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .chain{font-weight:700;font-size:16px}
+  .item{color:var(--mut);font-size:14px;margin-top:2px}
+  .price{text-align:left;white-space:nowrap}
+  .new{font-size:24px;font-weight:800;color:var(--ok)}
+  .old{color:var(--mut);text-decoration:line-through;font-size:14px;margin-inline-start:6px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .b{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+  .b.pct{color:#fff;background:var(--bad);border-color:var(--bad);font-weight:700}
+  .b.new{color:#000;background:var(--warn);border-color:var(--warn);font-size:12px;font-weight:700}
+  .b.res{color:var(--ok);border-color:var(--ok)}
+  .branches{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .br{display:flex;justify-content:space-between;align-items:center;font-size:13px;background:#10161d;border-radius:8px;padding:6px 10px}
+  .br a{color:var(--acc);text-decoration:none}
+  .st-OPEN{color:var(--ok)} .st-CLOSE,.st-CLOSED{color:var(--bad)} .st-BUSY{color:var(--warn)}
+  footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔎 رادار أخطاء الأسعار — هنقرستيشن</h1>
+  <div class="meta" id="meta">جاري التحميل…</div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="ابحث باسم المطعم أو الصنف">
+    <select id="type">
+      <option value="">كل الأنواع</option>
+      <option value="drop">نزل فجأة عن آخر قراءة</option>
+      <option value="cross">أرخص بكتير من باقي الفروع</option>
+    </select>
+    <select id="min">
+      <option value="0.5">خصم ٥٠٪+</option>
+      <option value="0.6">خصم ٦٠٪+</option>
+      <option value="0.7">خصم ٧٠٪+</option>
+      <option value="0.85">خصم ٨٥٪+</option>
+    </select>
+    <label><input type="checkbox" id="open"> المفتوح بس</label>
+    <label><input type="checkbox" id="res"> أظهر اللي اتصلح</label>
+    <label><input type="checkbox" id="notif"> إشعار متصفح</label>
+  </div>
+</header>
+<main id="list"></main>
+<footer>الأخطاء بتتصلح غالبًا خلال دقايق، وممكن المطعم يلغي الطلب. اتأكد من السعر في التطبيق قبل أي حاجة.</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+let data = null, meta = null, seen = new Set(JSON.parse(localStorage.getItem('seen') || '[]'));
+
+function ago(ts){
+  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (m < 1) return 'دلوقتي';
+  if (m < 60) return `من ${m} د`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `من ${h} س` : `من ${Math.round(h / 24)} يوم`;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stLabel = { OPEN: 'مفتوح', CLOSE: 'مقفول', CLOSED: 'مقفول', BUSY: 'مشغول' };
+
+function render(){
+  if (!data) return;
+  const q = $('q').value.trim().toLowerCase(), type = $('type').value, min = Number($('min').value);
+  const onlyOpen = $('open').checked, showRes = $('res').checked;
+  const rows = data.alerts.filter((a) =>
+    (showRes || a.status === 'active') &&
+    a.severity >= min && (!type || a.type === type) &&
+    (!q || (a.chain + ' ' + a.item).toLowerCase().includes(q)) &&
+    (!onlyOpen || a.branches.some((b) => b.s === 'OPEN')));
+  $('list').innerHTML = rows.length ? rows.map((a) => {
+    const res = a.status === 'resolved';
+    const brs = a.branches.slice(0, 12).map((b) => `
+      <div class="br"><span>فرع #${b.v} · <span class="st-${esc(b.s)}">${stLabel[b.s] || esc(b.s || '—')}</span></span>
+      <a target="_blank" rel="noopener" href="${data.base}/sa-ar/restaurants/regions/${data.cityEnc}/${b.d}/x-${b.v}">افتح في هنقرستيشن ↗</a></div>`).join('');
+    return `<div class="card ${res ? 'resolved' : ''}">
+      <div class="row"><div><div class="chain">${esc(a.chain)}</div><div class="item">${esc(a.item)}</div></div>
+      <div class="price"><span class="new">${a.newPrice}</span><span class="old">${a.refPrice}</span> <small>ر.س</small></div></div>
+      <div class="badges">
+        <span class="b pct">-${Math.round(a.severity * 100)}٪</span>
+        <span class="b">${a.type === 'drop' ? 'نزل عن آخر قراءة' : 'أرخص من وسيط الفروع'}</span>
+        <span class="b">${a.branches.length} فرع</span>
+        <span class="b">${ago(a.firstSeen)}</span>
+        ${res ? '<span class="b res">اتصلح</span>' : (a.isNew ? '<span class="b new">جديد</span>' : '')}
+      </div>
+      <div class="branches">${brs}${a.branches.length > 12 ? `<div class="item">+ ${a.branches.length - 12} فرع تاني</div>` : ''}</div>
+    </div>`;
+  }).join('') : '<div class="empty">مفيش أخطاء سعرية ظاهرة دلوقتي 👌<br><small>الرادار بيتحدث تلقائي</small></div>';
+
+  if ($('notif').checked && 'Notification' in window && Notification.permission === 'granted') {
+    for (const a of data.alerts) if (a.status === 'active' && a.severity >= 0.6 && !seen.has(a.key)) {
+      new Notification(`${a.chain}: ${a.item}`, { body: `${a.refPrice} ← ${a.newPrice} ريال` });
+    }
+  }
+  for (const a of data.alerts) seen.add(a.key);
+  localStorage.setItem('seen', JSON.stringify([...seen].slice(-2000)));
+}
+
+async function load(){
+  try {
+    const t = Date.now();
+    const [a, m] = await Promise.all([
+      fetch('alerts.json?t=' + t, { cache: 'no-store' }).then((r) => r.json()),
+      fetch('meta.json?t=' + t, { cache: 'no-store' }).then((r) => r.json()),
+    ]);
+    data = a; meta = m;
+    const age = (Date.now() - new Date(meta.lastRun).getTime()) / 60000;
+    $('meta').innerHTML = `<span class="dot ${age > 90 ? 'stale' : ''}"></span>آخر فحص ${ago(new Date(meta.lastRun).getTime())} · ${meta.vendorsInState.toLocaleString('ar-EG')} مطعم · ${meta.itemsTotal.toLocaleString('ar-EG')} صنف · ${meta.alertsActive} تنبيه نشط${meta.discoveryComplete ? '' : ' · <b>جاري استكشاف باقي الأحياء</b>'}${meta.hadPrevious ? '' : ' · <b>أول فحص: المقارنة بين الفروع بس لحد ما تتكوّن قراءة سابقة</b>'}`;
+    render();
+  } catch (e) {
+    $('meta').textContent = 'لسه مفيش بيانات — أول فحص لسه ما خلصش.';
+  }
+}
+for (const id of ['q', 'type', 'min', 'open', 'res']) $(id).addEventListener('input', render);
+$('notif').addEventListener('change', async (e) => {
+  if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') await Notification.requestPermission();
+});
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
