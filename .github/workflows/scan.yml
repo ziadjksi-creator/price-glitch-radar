@@ -1,8 +1,9 @@
 name: scan
 
 on:
-  schedule:
-    - cron: '*/20 * * * *'
+  # schedule disabled: hungerstation.com answers GitHub-hosted runners with HTTP 403 (see README).
+  # schedule:
+  #   - cron: '*/20 * * * *'
   workflow_dispatch:
     inputs:
       districts:
