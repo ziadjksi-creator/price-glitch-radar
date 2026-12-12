@@ -151,6 +151,8 @@ function renderMeta() {
 }
 function renderSrc() {
   const b = Number(localStorage.getItem('phoneBlocked') || 0);
+  // phone scanning was refused recently: hide its button so the main action stays «حدّث النتائج»
+  if (!running) $('go').style.display = b && Date.now() - b < 24 * 3600e3 && val('s_src') === 'site' ? 'none' : '';
   $('srcinfo').textContent = b ? `آخر فحص من الموبايل اترفض من هنقرستيشن ${ago(b)} (403)، فالتطبيق بيجيب النتائج من الموقع.` : 'الموقع بيتحدّث لما الفحص يشتغل من متصفح الكمبيوتر.';
 }
 const renderAll = () => { renderAlerts(); renderHist(); renderVend(); geoUi(); renderMeta(); renderSrc(); };
