@@ -131,7 +131,7 @@ function render(){
       </div>
       <div class="branches">${brs}${a.branches.length > 12 ? `<div class="item">+ ${a.branches.length - 12} فرع تاني</div>` : ''}</div>
     </div>`;
-  }).join('') : '<div class="empty">مفيش أخطاء سعرية ظاهرة دلوقتي 👌<br><small>الرادار بيتحدث تلقائي</small></div>';
+  }).join('') : '<div class="empty">مفيش أخطاء سعرية ظاهرة دلوقتي 👌<br><small>الصفحة بتتحدث مع كل فحص جديد</small></div>';
 
   if ($('notif').checked && 'Notification' in window && Notification.permission === 'granted') {
     for (const a of data.alerts) if (a.status === 'active' && a.severity >= 0.6 && !seen.has(a.key)) {
