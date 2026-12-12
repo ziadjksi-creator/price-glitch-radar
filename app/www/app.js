@@ -20,6 +20,7 @@ const idb = (() => {
 // ---------- settings (inputs saved automatically) ----------
 const SET = ['q', 'band', 'radius', 'sort', 'type', 'maxp', 'mins', 'open', 'resv', 'favonly', 'hidv', 's_src', 's_district', 's_every', 's_speed', 'd_drop', 'd_minold', 'd_mins', 'd_cross', 'd_br', 'n_on', 'n_min', 'n_rad'];
 let cfgSaved = {}; try { cfgSaved = JSON.parse(localStorage.getItem('cfg') || '{}'); } catch {}
+for (const [id, d] of [['d_drop', '50'], ['d_minold', '15'], ['d_mins', '8'], ['d_cross', '40'], ['d_br', '3']]) if (String(cfgSaved[id]) === d) delete cfgSaved[id];
 for (const id of SET) { const el = $(id); if (!(id in cfgSaved)) continue; if (el.type === 'checkbox') el.checked = !!cfgSaved[id]; else el.value = cfgSaved[id]; }
 const val = (id) => ($(id).type === 'checkbox' ? $(id).checked : $(id).value);
 const saveCfg = () => localStorage.setItem('cfg', JSON.stringify(Object.fromEntries(SET.map((id) => [id, val(id)]))));
@@ -271,6 +272,7 @@ $('clr').onclick = async () => {
   if (!confirm('هيتمسح السجل وبيانات المقارنة (آخر الأسعار). الفحص الجاي هيبقى كأنه أول فحص. متأكد؟')) return;
   for (const k of [...KEYS, 'vendors']) await idb.del(k); await load(); toast('اتمسح');
 };
+$('d_reset').onclick = () => { for (const id of ['d_drop', 'd_minold', 'd_mins', 'd_cross', 'd_br']) $(id).value = ''; saveCfg(); toast('رجعت تلقائي ✅'); };
 $('about').textContent = `النسخة ${VER} · بيجيب أخطاء الأسعار من آخر فحص منشور (أو من فحص الموبايل)، وبيقارن كل فحص بالفحص اللي قبله مباشرة، وبين فروع نفس السلسلة. للمراقبة فقط.`;
 
 // ---------- wiring + start ----------
@@ -284,6 +286,12 @@ for (const id of SET) {
 }
 document.querySelector('nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.id === 't-' + b.dataset.t)); scrollTo(0, 0); });
 
+// the phone may keep an old copy of this page for a while: if a newer version is published, open it right away
+try {
+  const t = await fetch(`version.js?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text());
+  const latest = (/APP_VERSION\s*=\s*'([^']+)'/.exec(t) || [])[1];
+  if (latest && VER !== 'dev' && latest !== VER && !location.search.includes('v=' + latest)) { location.replace('./?v=' + encodeURIComponent(latest)); await new Promise(() => {}); }
+} catch {}
 await load();
 try { await navigator.storage?.persist?.(); } catch {}
 try { await cap.Geolocation?.requestPermissions(); } catch {}

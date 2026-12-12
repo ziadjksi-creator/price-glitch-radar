@@ -70,12 +70,14 @@ nav button{flex:1;border:0;border-radius:0;background:transparent;color:var(--mu
       <div class="f">تحديث تلقائي والتطبيق مفتوح<select id="s_every"><option value="0">يدوي</option><option value="10" selected>كل ١٠ د</option><option value="20">كل ٢٠ د</option><option value="30">كل ٣٠ د</option><option value="60">كل ساعة</option></select></div>
       <div class="f">سرعة الفحص<select id="s_speed"><option value="slow">هادي (آمن)</option><option value="norm" selected>عادي</option><option value="fast">أسرع</option></select></div>
       <div class="hint">لو هنقرستيشن رفض الطلبات (403/429) الفحص بيقف لوحده، ومبنحاولش نتخطى ده.</div></details>
-    <details><summary>🧮 حساسية الكشف</summary>
-      <div class="f">نزول السعر عن آخر قراءة (٪)<input type="number" id="d_drop" value="50"></div>
-      <div class="f">أقل سعر قديم للمراقبة (ريال)<input type="number" id="d_minold" value="15"></div>
-      <div class="f">أقل توفير (ريال)<input type="number" id="d_mins" value="8"></div>
-      <div class="f">أرخص من وسيط الفروع (٪ من الوسيط)<input type="number" id="d_cross" value="40"></div>
-      <div class="f">أقل عدد فروع للمقارنة<input type="number" id="d_br" value="3"></div>
+    <details><summary>🧮 حساسية الكشف (اختياري)</summary>
+      <div class="hint">سيبها فاضية = تلقائي. اكتب رقم بس لو عايز تغيّر.</div>
+      <div class="f">نزول السعر عن آخر قراءة (٪)<input type="number" id="d_drop" placeholder="تلقائي (50)"></div>
+      <div class="f">أقل سعر قديم للمراقبة (ريال)<input type="number" id="d_minold" placeholder="تلقائي (15)"></div>
+      <div class="f">أقل توفير (ريال)<input type="number" id="d_mins" placeholder="تلقائي (8)"></div>
+      <div class="f">أرخص من وسيط الفروع (٪ من الوسيط)<input type="number" id="d_cross" placeholder="تلقائي (40)"></div>
+      <div class="f">أقل عدد فروع للمقارنة<input type="number" id="d_br" placeholder="تلقائي (3)"></div>
+      <div class="row"><button class="g" id="d_reset">↺ رجّع الكل تلقائي</button></div>
       <div class="hint">الإعدادات دي بتتطبق على فحص الموبايل. نتائج الموقع محسوبة بالقيم الافتراضية، وفلتر الخصم فوق بيتطبق على الاتنين. الأصناف اللي سعرها 0 (السعر حسب الاختيار) مش بتتحسب.</div></details>
     <details><summary>🔔 الإشعارات</summary>
       <div class="f">تفعيل الإشعارات<input type="checkbox" id="n_on" checked></div>
