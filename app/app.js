@@ -1,4 +1,4 @@
-import { createScanner } from './scanner.js?v=8';
+import { createScanner } from './scanner.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
