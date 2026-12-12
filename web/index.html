@@ -49,11 +49,17 @@
       <option value="drop">نزل فجأة عن آخر قراءة</option>
       <option value="cross">أرخص بكتير من باقي الفروع</option>
     </select>
-    <select id="min">
-      <option value="0.5">خصم ٥٠٪+</option>
-      <option value="0.6">خصم ٦٠٪+</option>
-      <option value="0.7">خصم ٧٠٪+</option>
-      <option value="0.85">خصم ٨٥٪+</option>
+    <select id="band" title="نطاق الخصم">
+      <option value="0.5-1">كل الخصومات (٥٠٪ → ١٠٠٪)</option>
+      <option value="0.9-1" selected>من ١٠٠٪ لحد ٩٠٪</option>
+      <option value="0.8-0.9">من ٩٠٪ لحد ٨٠٪</option>
+      <option value="0.7-0.8">من ٨٠٪ لحد ٧٠٪</option>
+      <option value="0.5-0.7">من ٧٠٪ لحد ٥٠٪</option>
+    </select>
+    <select id="sort" title="الترتيب">
+      <option value="sev">الأعلى خصمًا أولًا (١٠٠٪ ← ٥٠٪)</option>
+      <option value="new">الأحدث أولًا</option>
+      <option value="price">الأرخص سعرًا أولًا</option>
     </select>
     <label><input type="checkbox" id="open"> المفتوح بس</label>
     <label><input type="checkbox" id="res"> أظهر اللي اتصلح</label>
@@ -78,13 +84,16 @@ const stLabel = { OPEN: 'مفتوح', CLOSE: 'مقفول', CLOSED: 'مقفول',
 
 function render(){
   if (!data) return;
-  const q = $('q').value.trim().toLowerCase(), type = $('type').value, min = Number($('min').value);
+  const q = $('q').value.trim().toLowerCase(), type = $('type').value;
+  const [lo, hi] = $('band').value.split('-').map(Number), sort = $('sort').value;
   const onlyOpen = $('open').checked, showRes = $('res').checked;
   const rows = data.alerts.filter((a) =>
     (showRes || a.status === 'active') &&
-    a.severity >= min && (!type || a.type === type) &&
+    a.severity >= lo && a.severity <= hi + 1e-9 && (!type || a.type === type) &&
     (!q || (a.chain + ' ' + a.item).toLowerCase().includes(q)) &&
-    (!onlyOpen || a.branches.some((b) => b.s === 'OPEN')));
+    (!onlyOpen || a.branches.some((b) => b.s === 'OPEN')))
+    .sort((x, y) => (x.status !== y.status ? (x.status === 'active' ? -1 : 1)
+      : sort === 'new' ? y.firstSeen - x.firstSeen : sort === 'price' ? x.newPrice - y.newPrice : y.severity - x.severity));
   $('list').innerHTML = rows.length ? rows.map((a) => {
     const res = a.status === 'resolved';
     const brs = a.branches.slice(0, 12).map((b) => `
@@ -128,7 +137,7 @@ async function load(){
     $('meta').textContent = 'لسه مفيش بيانات — أول فحص لسه ما خلصش.';
   }
 }
-for (const id of ['q', 'type', 'min', 'open', 'res']) $(id).addEventListener('input', render);
+for (const id of ['q', 'type', 'band', 'sort', 'open', 'res']) $(id).addEventListener('input', render);
 $('notif').addEventListener('change', async (e) => {
   if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') await Notification.requestPermission();
 });
