@@ -103,7 +103,7 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
 
       // ---- detect + save ----
       P.phase = 'detect'; emit();
-      const found = detect(prev, state, {}, prevAlerts);
+      const found = detect(prev, state, cfg.detect || {}, prevAlerts);
       const alerts = mergeAlerts(prevAlerts, found, state, scanned);
       state.ts = Date.now();
       await store.set('state', state); await store.set('vendors', db); await store.set('alerts', alerts);
@@ -115,6 +115,16 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
         requests: P.req, errors: P.err, blocked: P.blocked, hadPrevious: Object.keys(prev.vendors).length > 0,
       };
       await store.set('meta', meta);
+      // permanent history on the phone: every alert ever seen (kept after it is fixed) + a log of scan runs
+      const hist = (await store.get('history')) || {};
+      for (const a of alerts) {
+        const h = hist[a.key] || { key: a.key, firstSeen: a.firstSeen };
+        Object.assign(h, { chain: a.chain, item: a.item, type: a.type, newPrice: a.newPrice, refPrice: a.refPrice, sev: Math.max(h.sev || 0, a.severity), lastSeen: a.lastSeen || Date.now(), status: a.status, resolvedAt: a.resolvedAt || null, branches: a.branches.length });
+        hist[a.key] = h;
+      }
+      await store.set('history', hist);
+      const runs = ((await store.get('runs')) || []).concat([{ ts: Date.now(), min: meta.durationMin, vendors: meta.vendorsScannedThisRun, items: meta.itemsTotal, alerts: meta.alertsActive, err: P.err, blocked: P.blocked }]).slice(-60);
+      await store.set('runs', runs);
       P.phase = 'done'; emit();
       return { meta, alerts };
     } catch (e) {
