@@ -148,6 +148,18 @@ async function load() {
   hist = (await idb.get('history')) || {}; runs = (await idb.get('runs')) || []; marks = (await idb.get('marks')) || {};
   renderAll(); storInfo();
 }
+async function syncSite() {
+  try {
+    const [al, me2] = await Promise.all([fetch('../alerts.json?t=' + Date.now()).then((r) => r.json()), fetch('../meta.json?t=' + Date.now()).then((r) => r.json())]);
+    const old = new Map(alerts.map((a) => [a.key, a]));
+    alerts = (al.alerts || []).map((a) => ({ ...a, isNew: !old.has(a.key) && a.status === 'active' }));
+    meta = { ...me2, source: 'site' };
+    for (const a of alerts) { const h = hist[a.key] || { key: a.key, firstSeen: a.firstSeen }; Object.assign(h, { chain: a.chain, item: a.item, type: a.type, newPrice: a.newPrice, refPrice: a.refPrice, sev: Math.max(h.sev || 0, a.severity), lastSeen: a.lastSeen || Date.now(), status: a.status, resolvedAt: a.resolvedAt || null, branches: a.branches.length }); hist[a.key] = h; }
+    await idb.set('alerts', alerts); await idb.set('meta', meta); await idb.set('history', hist);
+    renderAll(); await notifyNew(alerts); toast(`اتحدّث من الموقع: ${alerts.filter((a) => a.status === 'active').length} تنبيه نشط`);
+  } catch (e) { toast('تعذّر التحديث من الموقع: ' + (e.message || e)); }
+}
+$('sync').onclick = syncSite;
 $('go').onclick = scan; $('stop').onclick = () => scanner.stop();
 
 // ---------- storage / backup ----------
