@@ -28,14 +28,14 @@ jobs:
       - name: Share detector code with the app and stamp the version
         run: |
           cp src/detect.js app/www/detect.js
-          echo "window.APP_VERSION='1.0.${{ github.run_number }}';" > app/www/version.js
+          echo "window.APP_VERSION='1.1.${{ github.run_number }}';" > app/www/version.js
 
       - name: Build debug APK
         working-directory: app
         run: |
           npm install --no-audit --no-fund
           npx cap add android
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
           npx cap sync android
           M=android/app/src/main/AndroidManifest.xml
@@ -46,7 +46,7 @@ jobs:
           cd android && ./gradlew assembleDebug --no-daemon
 
       - name: Name the APK
-        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk "price-glitch-radar-v1.0.${{ github.run_number }}.apk"
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk "price-glitch-radar-v1.1.${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -57,6 +57,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" "price-glitch-radar-v1.0.${{ github.run_number }}.apk" \
-            --title "رادار الأسعار v1.0.${{ github.run_number }}" \
+          gh release create "v1.1.${{ github.run_number }}" "price-glitch-radar-v1.1.${{ github.run_number }}.apk" \
+            --title "رادار الأسعار v1.1.${{ github.run_number }}" \
             --notes "APK للتثبيت على أندرويد. رقم النسخة ظاهر أعلى يمين التطبيق."

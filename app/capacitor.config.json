@@ -2,6 +2,7 @@
   "appId": "app.pricegitch.radar",
   "appName": "رادار الأسعار",
   "webDir": "www",
+  "server": { "url": "https://ziadjksi-creator.github.io/price-glitch-radar/app/", "cleartext": false },
   "android": { "allowMixedContent": false },
   "plugins": {
     "CapacitorHttp": { "enabled": true }

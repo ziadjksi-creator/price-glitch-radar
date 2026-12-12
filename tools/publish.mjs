@@ -17,6 +17,12 @@ fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(meta));
 fs.copyFileSync(path.join(root, 'web', 'index.html'), path.join(out, 'index.html'));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 const remote = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
+// keep the live app bundle (published by the app-web workflow) that sits next to the site on the data branch
+try {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pgr-old-'));
+  execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', 'data', remote, tmp], { stdio: 'ignore' });
+  if (fs.existsSync(path.join(tmp, 'app'))) fs.cpSync(path.join(tmp, 'app'), path.join(out, 'app'), { recursive: true });
+} catch {}
 const git = (...a) => execFileSync('git', ['-C', out, '-c', 'user.name=price-glitch-radar', '-c', 'user.email=bot@users.noreply.github.com', ...a], { stdio: 'inherit' });
 git('init', '-q', '-b', 'data');
 git('add', '-A');
