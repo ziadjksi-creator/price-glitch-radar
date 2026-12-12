@@ -224,7 +224,8 @@ async function jget(path, q) {
   const u = `/_next/data/${window.__NEXT_DATA__.buildId}/sa-ar${path}.json?${new URLSearchParams(q)}`;
   for (let a = 0; a < 3; a++) {
     R.p.req++;
-    const r = await fetch(u, { credentials: 'same-origin' });
+    // no-store: the site sends max-age=14400, so without it the browser would hand back 4-hour-old prices
+    const r = await fetch(u, { credentials: 'same-origin', cache: 'no-store' });
     if (r.status === 403 || r.status === 429) throw new Blocked('HTTP ' + r.status);
     if (r.status === 404) return null;
     if (r.ok) return (await r.json()).pageProps;
@@ -256,7 +257,7 @@ R.start = async (o = {}) => {
     R.p.phase = 'discovery';
     if (db.complete && Date.now() - db.ts >= cfg.ttlH * 3600e3) { db.done = []; db.complete = false; }
     if (!db.complete) {
-      const html = await (await fetch(`/sa-ar/restaurants/regions/${CITY}`)).text();
+      const html = await (await fetch(`/sa-ar/restaurants/regions/${CITY}`, { cache: 'no-store' })).text();
       const re = new RegExp(`href="(?:https?://[^"/]+)?/sa-ar/restaurants/regions/${CITY}/([^"/?#]+)"`, 'gi');
       let slugs = [...new Set([...html.matchAll(re)].map((m) => m[1]))];
       if (cfg.districts !== 'all') { const want = cfg.districts.split(',').map((s) => s.trim()); slugs = slugs.filter((s) => want.includes(decodeURIComponent(s))); }

@@ -15,7 +15,7 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
     const u = `${base}/_next/data/${buildId}/sa-ar${path}.json?${new URLSearchParams(q)}`;
     for (let a = 0; a < 3; a++) {
       P.req++;
-      const r = await fetchFn(u);
+      const r = await fetchFn(u, { cache: 'no-store' });
       if (r.status === 403 || r.status === 429) throw new Blocked('HTTP ' + r.status);
       if (r.status === 404) return null;
       if (r.ok) return (await r.json()).pageProps;
@@ -40,7 +40,7 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
       // ---- discovery ----
       P.phase = 'discovery'; emit();
       if (db.complete && Date.now() - db.ts >= cfg.ttlH * 3600e3) { db.done = []; db.complete = false; }
-      const cr = await fetchFn(`${base}/sa-ar/restaurants/regions/${CITY}`);
+      const cr = await fetchFn(`${base}/sa-ar/restaurants/regions/${CITY}`, { cache: 'no-store' });
       if (cr.status === 403 || cr.status === 429) throw new Blocked('HTTP ' + cr.status);
       const cityHtml = await cr.text();
       buildId = (/"buildId":"([^"]+)"/.exec(cityHtml) || [])[1];
