@@ -74,7 +74,7 @@ export function parseVendorList(props) {
   if (!Array.isArray(data)) return [];
   return data
     .filter((v) => v && v.id && !v.isDarkstore && (v.vertical || 'restaurants') === 'restaurants')
-    .map((v) => ({ id: v.id, c: v.chainId ?? null, n: v.chainName || '', s: v.status || '' }));
+    .map((v) => ({ id: v.id, c: v.chainId ?? null, n: v.chainName || '', s: v.status || '', l: v.location ? [v.location.latitude, v.location.longitude] : null }));
 }
 
 /** Items of a vendor page -> { id, c, n, s, i: { itemId: [price, name] } } */

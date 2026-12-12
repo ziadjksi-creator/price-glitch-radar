@@ -58,7 +58,7 @@ export function detect(prev, cur, opts = {}, knownAlerts = []) {
         pushAlert(
           found,
           { type: 'drop', chainId: v.c, chain: v.n, item: name, refPrice: p0, newPrice: p1 },
-          { v: Number(vid), i: iid, s: v.s, d: v.d },
+          { v: Number(vid), i: iid, s: v.s, d: v.d, l: v.l },
         );
       }
     }
@@ -86,7 +86,7 @@ export function detect(prev, cur, opts = {}, knownAlerts = []) {
         pushAlert(
           found,
           { type: 'cross', chainId: v.c, chain: v.n, item: x.name, refPrice: r2(med), newPrice: x.price },
-          { v: Number(vid), i: x.iid, s: v.s, d: v.d },
+          { v: Number(vid), i: x.iid, s: v.s, d: v.d, l: v.l },
         );
       }
     }

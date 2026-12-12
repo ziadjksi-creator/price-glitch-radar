@@ -102,7 +102,7 @@ async function scanMenus(db, state) {
       if (html === null) { delete state.vendors[id]; delete db.vendors[id]; return; }
       const v = parseVendor(pageProps(html));
       if (!v) return;
-      state.vendors[id] = { c: v.c, n: v.n || known.n, s: v.s, d: known.d, t: Date.now(), i: v.i };
+      state.vendors[id] = { c: v.c, n: v.n || known.n, s: v.s, d: known.d, l: known.l ?? null, t: Date.now(), i: v.i };
       scanned.add(id);
     } catch { /* counted in stats.errors */ }
     if (++done % 200 === 0) log(`scanned ${done}/${ids.length}`);

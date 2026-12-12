@@ -63,7 +63,7 @@ R.start = async (o = {}) => {
             const list = (props?.vendorList?.data || []).filter((v) => v.id && !v.isDarkstore && (v.vertical || 'restaurants') === 'restaurants');
             if (!list.length) break;
             let fresh = 0;
-            for (const v of list) { if (!db.vendors[v.id]) { db.vendors[v.id] = { id: v.id, c: v.chainId ?? null, n: v.chainName || '', s: v.status || '', d: slug }; fresh++; } else db.vendors[v.id].s = v.status || ''; }
+            for (const v of list) { if (!db.vendors[v.id]) { db.vendors[v.id] = { id: v.id, c: v.chainId ?? null, n: v.chainName || '', s: v.status || '', d: slug, l: v.location ? [v.location.latitude, v.location.longitude] : null }; fresh++; } else db.vendors[v.id].s = v.status || ''; }
             zero = fresh ? 0 : zero + 1; if (zero >= 2) break;
             R.p.vendors = Object.keys(db.vendors).length;
             await sleep(cfg.delayMs);
@@ -90,7 +90,7 @@ R.start = async (o = {}) => {
         if (v && Array.isArray(props.vendorMenu)) {
           const items = {};
           for (const g of props.vendorMenu) for (const it of g.items || []) { const p = parseFloat(it.price); if (Number.isFinite(p) && it.id && it.name) items[it.id] = [p, String(it.name).trim()]; }
-          state.vendors[id] = { c: v.chain_id ?? null, n: v.chain_name || k.n, s: v.status || '', d: k.d, t: Date.now(), i: items };
+          state.vendors[id] = { c: v.chain_id ?? null, n: v.chain_name || k.n, s: v.status || '', d: k.d, l: k.l ?? null, t: Date.now(), i: items };
           scanned.add(id);
         }
       } catch (e) { if (e instanceof Blocked) { R.p.blocked = true; R.p.error = e.message; R.stopFlag = true; } }
