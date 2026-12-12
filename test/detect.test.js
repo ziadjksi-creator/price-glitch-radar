@@ -76,3 +76,35 @@ test('alert lifecycle: new -> stays active while price stays -> resolved when fi
   const run4 = mergeAlerts(run3, [], fixed, new Set(['1']), now + 120_000 + 25 * 3600e3);
   assert.equal(run4.length, 0);
 });
+
+test('menu re-created with new ids: drop still caught through a unique name', () => {
+  const prev = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 78, 'برجر لحم'], [11, 12, 'بيبسي']]) } };
+  const cur = { vendors: { 1: V(1, 'A', 'OPEN', [[90, 8, 'برجر  لحم'], [91, 12, 'بيبسي']]) } };
+  const f = detect(prev, cur);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].refPrice, 78);
+  assert.equal(f[0].branches[0].i, '90');
+});
+
+test('name fallback is skipped for duplicate names or when the old item still exists', () => {
+  const dup = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 78, 'وجبة'], [11, 60, 'وجبة']]) } };
+  assert.equal(detect(dup, { vendors: { 1: V(1, 'A', 'OPEN', [[90, 8, 'وجبة']]) } }).length, 0);
+  const still = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 78, 'وجبة']]) } };
+  const renamed = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 78, 'وجبة كبيرة'], [90, 8, 'وجبة']]) } };
+  assert.equal(detect(still, renamed).length, 0);
+});
+
+test('price 0 (price depends on the option) is not reported', () => {
+  const prev = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 78, 'برجر']]) } };
+  assert.equal(detect(prev, { vendors: { 1: V(1, 'A', 'OPEN', [[10, 0, 'برجر']]) } }).length, 0);
+  const mk = (p) => V(7, 'س', 'OPEN', [[5, p, 'وجبة']]);
+  assert.equal(detect({ vendors: {} }, { vendors: { 1: mk(40), 2: mk(40), 3: mk(41), 4: mk(0) } }).length, 0);
+});
+
+test('compareStats counts compared and changed items', async () => {
+  const { compareStats } = await import('../src/detect.js');
+  const prev = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 78, 'x'], [11, 20, 'y']]), 2: V(1, 'A', 'OPEN', [[10, 78, 'x']]) } };
+  const cur = { vendors: { 1: V(1, 'A', 'OPEN', [[10, 70, 'x'], [11, 20, 'y'], [12, 5, 'z']]), 2: V(1, 'A', 'OPEN', [[10, 80, 'x']]) } };
+  assert.deepEqual(compareStats(prev, cur), { vendors: 2, items: 3, changed: 2, down: 1 });
+  assert.deepEqual(compareStats(prev, cur, new Set(['1'])), { vendors: 1, items: 2, changed: 1, down: 1 });
+});

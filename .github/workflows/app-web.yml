@@ -30,10 +30,18 @@ jobs:
           echo "window.APP_VERSION='1.1.${{ github.run_number }}';" > main/app/www/version.js
       - name: Publish to data branch
         run: |
-          git clone -q --branch data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site
-          rm -rf site/app && mkdir site/app && cp -r main/app/www/. site/app/
-          touch site/.nojekyll
-          cd site
-          git add -A
-          git -c user.name=app-web -c user.email=bot@users.noreply.github.com commit -qm "app web 1.1.${{ github.run_number }}" || echo "nothing to publish"
-          git push -q origin data
+          # stamp the build number into every script URL so phones never mix cached old/new files
+          for f in index.html app.js scanner.js; do sed -i "s/__BUILD__/${{ github.run_number }}/g" "main/app/www/$f"; done
+          ! grep -l "__BUILD__" main/app/www/*.js main/app/www/index.html
+          for attempt in 1 2 3; do
+            rm -rf site
+            git clone -q --branch data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site
+            rm -rf site/app && mkdir site/app && cp -r main/app/www/. site/app/
+            touch site/.nojekyll
+            cd site
+            git add -A
+            git -c user.name=app-web -c user.email=bot@users.noreply.github.com commit -qm "app web 1.1.${{ github.run_number }}" || { echo "nothing to publish"; exit 0; }
+            if git push -q origin data; then exit 0; fi
+            cd ..; echo "push raced with a scan publish, retrying"; sleep 10
+          done
+          exit 1

@@ -12,6 +12,7 @@ const DEFAULTS = {
   crossRatio: 0.4, // price <= median * crossRatio
   crossMinMedian: 15,
   minBranches: 3, // branches of the chain that must carry the item
+  ignoreZero: true, // price 0 on HungerStation means "price depends on the chosen option", not a mistake
 };
 
 function norm(s) {
@@ -43,6 +44,16 @@ function pushAlert(map, a, branch) {
   e.branches.push(branch);
 }
 
+// normalized names that appear exactly once in a menu -> [itemId, [price, name]]  (duplicates -> null)
+function uniqueNames(items) {
+  const m = new Map();
+  for (const [id, it] of Object.entries(items)) {
+    const n = norm(it[1]);
+    m.set(n, m.has(n) ? null : [id, it]);
+  }
+  return m;
+}
+
 /** @returns candidate alerts (not yet merged with history) */
 function detect(prev, cur, opts = {}, knownAlerts = []) {
   const o = { ...DEFAULTS, ...opts };
@@ -52,9 +63,20 @@ function detect(prev, cur, opts = {}, knownAlerts = []) {
   for (const [vid, v] of Object.entries(cur.vendors)) {
     const pv = prev?.vendors?.[vid];
     if (!pv) continue;
+    let pNames = null, cNames = null;
     for (const [iid, [p1, name]] of Object.entries(v.i)) {
-      const old = pv.i[iid];
-      if (!old) continue;
+      if (o.ignoreZero && p1 === 0) continue;
+      let old = pv.i[iid];
+      if (!old) {
+        // the restaurant re-created its menu (new item ids) - typos usually happen exactly then.
+        // Fall back to the item name, only when it is unique in both menus and the old item is really gone.
+        pNames ??= uniqueNames(pv.i);
+        cNames ??= uniqueNames(v.i);
+        const n = norm(name);
+        const hit = cNames.get(n) && pNames.get(n);
+        if (!hit || hit[0] in v.i) continue;
+        old = hit[1];
+      }
       const p0 = old[0];
       if (p0 >= o.dropMinOld && p1 <= p0 * o.dropRatio && p0 - p1 >= o.minAbs) {
         pushAlert(
@@ -71,6 +93,7 @@ function detect(prev, cur, opts = {}, knownAlerts = []) {
   for (const [vid, v] of Object.entries(cur.vendors)) {
     if (v.c == null) continue;
     for (const [iid, [p, name]] of Object.entries(v.i)) {
+      if (o.ignoreZero && p === 0) continue;
       const k = `${v.c}|${norm(name)}`;
       let m = byChain.get(k);
       if (!m) byChain.set(k, (m = new Map()));
@@ -166,6 +189,26 @@ function mergeAlerts(prevAlerts, found, cur, scanned, now = Date.now(), resolved
     .sort((x, y) => (x.status === y.status ? y.severity - x.severity : x.status === 'active' ? -1 : 1));
 }
 
+/**
+ * Diagnostics: how many items were compared with the previous snapshot (same branch, same item id)
+ * and how many of them changed price. `only` (Set of vendor ids) limits it to the branches re-read this run.
+ */
+function compareStats(prev, cur, only = null) {
+  let vendors = 0, items = 0, changed = 0, down = 0;
+  for (const [vid, v] of Object.entries(cur.vendors)) {
+    const pv = prev?.vendors?.[vid];
+    if (!pv || (only && !only.has(String(vid)))) continue;
+    vendors++;
+    for (const [iid, [p1]] of Object.entries(v.i)) {
+      const old = pv.i[iid];
+      if (!old) continue;
+      items++;
+      if (old[0] !== p1) { changed++; if (p1 < old[0]) down++; }
+    }
+  }
+  return { vendors, items, changed, down };
+}
+
 const CITY = encodeURIComponent('الرياض');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const R = (window.__radar = window.__radar || {});
@@ -204,6 +247,7 @@ R.start = async (o = {}) => {
   const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length && !stop()) await fn(items[i++]); })); };
   try {
     const db = (await idb.get('vendors')) || { ts: 0, done: [], complete: false, vendors: {} };
+    if (db.scope !== cfg.districts) { db.scope = cfg.districts; db.done = []; db.complete = false; db.vendors = {}; }
     const prev = (await idb.get('state')) || { vendors: {} };
     const prevAlerts = (await idb.get('alerts')) || [];
     const state = { vendors: structuredClone(prev.vendors) };
@@ -267,6 +311,7 @@ R.start = async (o = {}) => {
     // ---- detect + save ----
     R.p.phase = 'detect';
     const found = detect(prev, state, {}, prevAlerts);
+    const cmp = compareStats(prev, state, scanned);
     const alerts = mergeAlerts(prevAlerts, found, state, scanned);
     state.ts = Date.now();
     await idb.set('state', state); await idb.set('vendors', db); await idb.set('alerts', alerts);
@@ -276,7 +321,7 @@ R.start = async (o = {}) => {
       vendorsKnown: Object.keys(db.vendors).length, vendorsInState: Object.keys(state.vendors).length,
       vendorsScannedThisRun: scanned.size, itemsTotal: Object.values(state.vendors).reduce((n, v) => n + Object.keys(v.i).length, 0),
       discoveryComplete: db.complete, alertsActive: alerts.filter((a) => a.status === 'active').length,
-      requests: R.p.req, errors: R.p.err, blocked: R.p.blocked, city: 'الرياض', hadPrevious: Object.keys(prev.vendors).length > 0,
+      requests: R.p.req, errors: R.p.err, blocked: R.p.blocked, city: 'الرياض', hadPrevious: Object.keys(prev.vendors).length > 0, compared: cmp.items, changed: cmp.changed,
     };
     R.p.phase = 'done';
   } catch (e) {

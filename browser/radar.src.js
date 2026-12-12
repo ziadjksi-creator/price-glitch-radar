@@ -39,6 +39,7 @@ R.start = async (o = {}) => {
   const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length && !stop()) await fn(items[i++]); })); };
   try {
     const db = (await idb.get('vendors')) || { ts: 0, done: [], complete: false, vendors: {} };
+    if (db.scope !== cfg.districts) { db.scope = cfg.districts; db.done = []; db.complete = false; db.vendors = {}; }
     const prev = (await idb.get('state')) || { vendors: {} };
     const prevAlerts = (await idb.get('alerts')) || [];
     const state = { vendors: structuredClone(prev.vendors) };
@@ -102,6 +103,7 @@ R.start = async (o = {}) => {
     // ---- detect + save ----
     R.p.phase = 'detect';
     const found = detect(prev, state, {}, prevAlerts);
+    const cmp = compareStats(prev, state, scanned);
     const alerts = mergeAlerts(prevAlerts, found, state, scanned);
     state.ts = Date.now();
     await idb.set('state', state); await idb.set('vendors', db); await idb.set('alerts', alerts);
@@ -111,7 +113,7 @@ R.start = async (o = {}) => {
       vendorsKnown: Object.keys(db.vendors).length, vendorsInState: Object.keys(state.vendors).length,
       vendorsScannedThisRun: scanned.size, itemsTotal: Object.values(state.vendors).reduce((n, v) => n + Object.keys(v.i).length, 0),
       discoveryComplete: db.complete, alertsActive: alerts.filter((a) => a.status === 'active').length,
-      requests: R.p.req, errors: R.p.err, blocked: R.p.blocked, city: 'الرياض', hadPrevious: Object.keys(prev.vendors).length > 0,
+      requests: R.p.req, errors: R.p.err, blocked: R.p.blocked, city: 'الرياض', hadPrevious: Object.keys(prev.vendors).length > 0, compared: cmp.items, changed: cmp.changed,
     };
     R.p.phase = 'done';
   } catch (e) {

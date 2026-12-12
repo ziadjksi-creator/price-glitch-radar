@@ -151,7 +151,7 @@ async function load(){
     ]);
     data = a; meta = m;
     const age = (Date.now() - new Date(meta.lastRun).getTime()) / 60000;
-    $('meta').innerHTML = `<span class="dot ${age > 90 ? 'stale' : ''}"></span>آخر فحص ${ago(new Date(meta.lastRun).getTime())} · ${meta.vendorsInState.toLocaleString('ar-EG')} مطعم · ${meta.itemsTotal.toLocaleString('ar-EG')} صنف · ${meta.alertsActive} تنبيه نشط${meta.discoveryComplete ? '' : ' · <b>جاري استكشاف باقي الأحياء</b>'}${meta.hadPrevious ? '' : ' · <b>أول فحص: المقارنة بين الفروع بس لحد ما تتكوّن قراءة سابقة</b>'}`;
+    $('meta').innerHTML = `<span class="dot ${age > 90 ? 'stale' : ''}"></span>آخر فحص ${ago(new Date(meta.lastRun).getTime())} · ${meta.vendorsInState.toLocaleString('ar-EG')} مطعم · ${meta.itemsTotal.toLocaleString('ar-EG')} صنف · ${meta.alertsActive} تنبيه نشط${meta.discoveryComplete ? '' : ' · <b>جاري استكشاف باقي الأحياء</b>'}${meta.hadPrevious ? (meta.compared ? ` · اتقارن ${meta.compared.toLocaleString('ar-EG')} صنف بالفحص اللي قبله (${(meta.changed || 0).toLocaleString('ar-EG')} سعر اتغيّر)` : '') : ' · <b>أول فحص: المقارنة بين الفروع بس لحد ما تتكوّن قراءة سابقة</b>'}`;
     render();
   } catch (e) {
     $('meta').textContent = 'لسه مفيش بيانات — أول فحص لسه ما خلصش.';

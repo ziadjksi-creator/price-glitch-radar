@@ -1,6 +1,6 @@
 // Phone-side scanner: discovers vendors for a district and reads menus through the site's own light JSON endpoints.
 // Pure logic (no DOM): `fetchFn` and `store` are injected so it runs in the app (native HTTP) and in Node tests.
-import { detect, mergeAlerts } from './detect.js';
+import { detect, mergeAlerts, compareStats } from './detect.js?v=__BUILD__';
 
 export class Blocked extends Error {}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,7 +34,7 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
       const db = (await store.get('vendors')) || { ts: 0, done: [], complete: false, vendors: {}, scope: '' };
       const prev = (await store.get('state')) || { vendors: {} };
       const prevAlerts = (await store.get('alerts')) || [];
-      if (db.scope !== cfg.districts) { db.scope = cfg.districts; db.done = []; db.complete = false; }
+      if (db.scope !== cfg.districts) { db.scope = cfg.districts; db.done = []; db.complete = false; db.vendors = {}; }
       const state = { vendors: structuredClone(prev.vendors) };
 
       // ---- discovery ----
@@ -104,6 +104,7 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
       // ---- detect + save ----
       P.phase = 'detect'; emit();
       const found = detect(prev, state, cfg.detect || {}, prevAlerts);
+      const cmp = compareStats(prev, state, scanned);
       const alerts = mergeAlerts(prevAlerts, found, state, scanned);
       state.ts = Date.now();
       await store.set('state', state); await store.set('vendors', db); await store.set('alerts', alerts);
@@ -112,6 +113,7 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
         vendorsKnown: Object.keys(db.vendors).length, vendorsInState: Object.keys(state.vendors).length,
         vendorsScannedThisRun: scanned.size, itemsTotal: Object.values(state.vendors).reduce((n, v) => n + Object.keys(v.i).length, 0),
         discoveryComplete: db.complete, alertsActive: alerts.filter((a) => a.status === 'active').length,
+        compared: cmp.items, changed: cmp.changed,
         requests: P.req, errors: P.err, blocked: P.blocked, hadPrevious: Object.keys(prev.vendors).length > 0,
       };
       await store.set('meta', meta);
@@ -122,7 +124,8 @@ export function createScanner({ base = 'https://hungerstation.com', city = 'ال
         Object.assign(h, { chain: a.chain, item: a.item, type: a.type, newPrice: a.newPrice, refPrice: a.refPrice, sev: Math.max(h.sev || 0, a.severity), lastSeen: a.lastSeen || Date.now(), status: a.status, resolvedAt: a.resolvedAt || null, branches: a.branches.length });
         hist[a.key] = h;
       }
-      await store.set('history', hist);
+      const keep = Object.values(hist).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, 3000);
+      await store.set('history', Object.fromEntries(keep.map((h) => [h.key, h])));
       const runs = ((await store.get('runs')) || []).concat([{ ts: Date.now(), min: meta.durationMin, vendors: meta.vendorsScannedThisRun, items: meta.itemsTotal, alerts: meta.alertsActive, err: P.err, blocked: P.blocked }]).slice(-60);
       await store.set('runs', runs);
       P.phase = 'done'; emit();

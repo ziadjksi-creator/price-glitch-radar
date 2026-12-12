@@ -28,6 +28,7 @@ jobs:
       - name: Share detector code with the app and stamp the version
         run: |
           cp src/detect.js app/www/detect.js
+          for f in index.html app.js scanner.js; do sed -i "s/__BUILD__/${{ github.run_number }}/g" "app/www/$f"; done
           echo "window.APP_VERSION='1.1.${{ github.run_number }}';" > app/www/version.js
 
       - name: Build debug APK
